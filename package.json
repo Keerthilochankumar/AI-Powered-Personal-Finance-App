@@ -1,0 +1,20 @@
+{
+  "name": "nemo-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @nemo/api",
+    "dev:mobile": "npm run start -w @nemo/mobile",
+    "typecheck": "npm run typecheck -w @nemo/shared && npm run typecheck -w @nemo/api && npm run typecheck -w @nemo/mobile",
+    "build:shared": "npm run build -w @nemo/shared",
+    "build:api": "npm run build -w @nemo/api",
+    "test:api": "npm run test -w @nemo/api"
+  },
+  "overrides": {
+    "esbuild": "0.25.12"
+  }
+}

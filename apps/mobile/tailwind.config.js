@@ -1,0 +1,52 @@
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: [
+    './app/**/*.{js,jsx,ts,tsx}',
+    './src/**/*.{js,jsx,ts,tsx}',
+    './components/**/*.{js,jsx,ts,tsx}',
+  ],
+  presets: [require('nativewind/preset')],
+  theme: {
+    extend: {
+      colors: {
+        paper: '#FFFCF8',
+        obsidian: '#FFFCF8',
+        cream: '#F6F1EA',
+        card: '#FFFFFF',
+        elevated: '#F7F4EE',
+        border: '#E5DFD5',
+        turquoise: '#00C9B7',
+        teal: '#00C9B7',
+        tealDeep: '#00786C',
+        mint: '#D9FAF2',
+        mintSoft: '#E6FAF7',
+        lavender: '#B69CFF',
+        lavenderBg: '#F3EFFF',
+        lavenderInk: '#37245B',
+        coral: '#FF829E',
+        coralBg: '#FFF0F3',
+        gold: '#FFD966',
+        goldBg: '#FFF9E6',
+        goldInk: '#6A5200',
+        alert: '#E11D48',
+        ink: '#253238',
+        muted: '#64748B',
+      },
+      fontFamily: {
+        sans: ['Nunito_600SemiBold'],
+        nunito: ['Nunito_600SemiBold'],
+        nunitoMedium: ['Nunito_500Medium'],
+        nunitoBold: ['Nunito_700Bold'],
+        nunitoExtra: ['Nunito_800ExtraBold'],
+      },
+      borderRadius: {
+        card: '22px',
+        elevated: '18px',
+        control: '16px',
+        sheet: '28px',
+        bubble: '14px',
+      },
+    },
+  },
+  plugins: [],
+};

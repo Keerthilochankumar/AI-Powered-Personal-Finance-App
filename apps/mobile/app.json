@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "Nemo",
+    "slug": "nemo-finance",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "nemo",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFFCF8",
+    "newArchEnabled": true,
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFCF8"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.nemo.finance",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Nemo uses the microphone for voice onboarding and hands-free financial questions.",
+        "NSCameraUsageDescription": "Nemo uses the camera to scan receipts and extract line items.",
+        "NSPhotoLibraryUsageDescription": "Nemo accesses your photo library so you can upload receipt images."
+      }
+    },
+    "android": {
+      "package": "com.nemo.finance",
+      "backgroundColor": "#FFFCF8",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFCF8"
+      },
+      "permissions": [
+        "RECORD_AUDIO",
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#00C9B7"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Nemo uses the microphone for voice onboarding and voice chat."
+        }
+      ],
+      "expo-document-picker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Nemo accesses your photos so you can scan receipts.",
+          "cameraPermission": "Nemo uses the camera to scan receipts."
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
