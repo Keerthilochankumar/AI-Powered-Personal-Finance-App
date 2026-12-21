@@ -256,10 +256,29 @@ export const nemoChatActionSchema = z.discriminatedUnion('type', [
     notes: z.string().optional(),
   }),
   z.object({
+    type: z.literal('update_transaction'),
+    matchMerchant: z.string().min(1),
+    amount: z.number().positive().optional(),
+    merchant: z.string().min(1).optional(),
+    category: z.string().min(1).optional(),
+    date: z.string().optional(),
+    transactionType: z.enum(['income', 'expense']).optional(),
+    notes: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal('delete_transaction'),
+    matchMerchant: z.string().min(1),
+    amount: z.number().positive().optional(),
+  }),
+  z.object({
     type: z.literal('set_budget'),
     category: z.string().min(1),
     monthlyLimit: z.number().positive(),
     bucket: z.enum(['needs', 'wants', 'savings']).optional(),
+  }),
+  z.object({
+    type: z.literal('delete_budget'),
+    category: z.string().min(1),
   }),
   z.object({
     type: z.literal('create_goal'),
@@ -273,6 +292,19 @@ export const nemoChatActionSchema = z.discriminatedUnion('type', [
     type: z.literal('contribute_goal'),
     goalTitle: z.string().min(1),
     amount: z.number().positive(),
+  }),
+  z.object({
+    type: z.literal('update_goal'),
+    matchTitle: z.string().min(1),
+    title: z.string().min(1).optional(),
+    targetAmount: z.number().positive().optional(),
+    currentAmount: z.number().nonnegative().optional(),
+    monthlyContribution: z.number().nonnegative().optional(),
+    targetDate: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal('delete_goal'),
+    matchTitle: z.string().min(1),
   }),
   z.object({
     type: z.literal('update_profile'),
@@ -512,16 +544,21 @@ Today's date: ${todayIso}
 
 ${snapshot}
 
-You can also perform real actions for the user when they EXPLICITLY ask to log/add/record an expense or income, set/update a budget (plan), create or add money to a savings goal, or update their income/savings/debt.
+You can also perform real actions for the user when they EXPLICITLY ask to log/add/edit/delete an expense or income, set/update/delete a budget (plan), create/edit/fund/delete a savings goal, or update their income/savings/debt.
 ONLY include items in "actions" when the user asks you to make a change — leave "actions": [] for normal questions!
 
 Supported action shapes:
 - Log transaction: { "type": "add_transaction", "transactionType": "income" | "expense", "amount": 18, "category": "dining", "merchant": "Chipotle", "date": "${todayIso}", "isRecurring": false, "notes": "optional" }
   - Expense categories: housing, groceries, transportation, utilities, shopping, entertainment, subscriptions, healthcare, dining, travel, other
   - Income categories: salary, freelance, bonus, investments, rental, side_hustle, other
+- Edit existing transaction (matches latest merchant substring): { "type": "update_transaction", "matchMerchant": "Chipotle", "amount": 22, "category": "dining", "merchant": "Chipotle", "date": "${todayIso}", "notes": "optional" }
+- Delete transaction (matches latest merchant substring): { "type": "delete_transaction", "matchMerchant": "Chipotle", "amount": 18 }
 - Set/update monthly budget (plan): { "type": "set_budget", "category": "groceries", "monthlyLimit": 400, "bucket": "needs" | "wants" | "savings" }
+- Delete budget: { "type": "delete_budget", "category": "groceries" }
 - Create savings goal: { "type": "create_goal", "title": "Japan Trip", "targetAmount": 3000, "currentAmount": 0, "monthlyContribution": 250, "targetDate": "YYYY-MM-DD" }
-- Add to existing goal: { "type": "contribute_goal", "goalTitle": "Emergency Fund", "amount": 200 }
+- Add money to existing goal: { "type": "contribute_goal", "goalTitle": "Emergency Fund", "amount": 200 }
+- Edit existing goal: { "type": "update_goal", "matchTitle": "Emergency Fund", "title": "optional new title", "targetAmount": 10000, "currentAmount": 2500, "monthlyContribution": 300, "targetDate": "YYYY-MM-DD" }
+- Delete goal: { "type": "delete_goal", "matchTitle": "Japan Trip" }
 - Update profile numbers: { "type": "update_profile", "monthlyIncome": 6000, "currentSavings": 10000, "totalDebt": 0, "monthlyDebtPayment": 0 }
 
 Return ONLY a valid JSON object matching this exact shape (no markdown commentary):
@@ -1443,7 +1480,9 @@ Return ONLY a valid JSON object (omit unmentioned keys):
   }
 }
 
-// ── Text-to-Speech (gemini-3.8-flash-lite-tts on v1beta with 12s timeout) ───
+// ── Text-to-Speech (gemini-3.8-flash-lite-tts on v1beta with locked single voice) ───
+
+const DEFAULT_NEMO_VOICE = 'Kore';
 
 export async function synthesizeNemoSpeech(
   text: string,
@@ -1451,6 +1490,7 @@ export async function synthesizeNemoSpeech(
 ): Promise<{ audioBase64: string; mimeType: string }> {
   const ai = getGeminiClient('v1beta');
   const started = Date.now();
+  const chosenVoice = voice?.trim() || DEFAULT_NEMO_VOICE;
 
   const timeoutPromise = new Promise<never>((_, reject) => {
     setTimeout(
@@ -1465,13 +1505,9 @@ export async function synthesizeNemoSpeech(
         model: AI_MODELS.tts,
         input: text,
         response_format: { type: 'audio' },
-        ...(voice
-          ? {
-              generation_config: {
-                speech_config: [{ voice }],
-              },
-            }
-          : {}),
+        generation_config: {
+          speech_config: [{ voice: chosenVoice }],
+        },
       }),
       timeoutPromise,
     ]);

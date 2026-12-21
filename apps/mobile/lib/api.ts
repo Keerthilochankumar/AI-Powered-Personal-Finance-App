@@ -187,7 +187,7 @@ async function request<T>(
   const url = `${baseUrl}${path}`;
   const method = options?.method ?? 'GET';
   const isMultipart = Boolean(options?.formData);
-  const timeoutMs = isMultipart ? 60_000 : 15_000;
+  const timeoutMs = isMultipart ? 60_000 : 45_000;
   const headers = options?.skipAuth
     ? isMultipart
       ? {}

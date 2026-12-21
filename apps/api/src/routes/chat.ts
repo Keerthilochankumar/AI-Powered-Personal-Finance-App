@@ -64,6 +64,61 @@ async function executeNemoActions(
           type: 'add_transaction',
           summary: `Logged ${action.transactionType}: $${action.amount.toFixed(2)} at ${action.merchant.trim()} (${cleanCategory})`,
         });
+      } else if (action.type === 'update_transaction') {
+        const userTxs = await db
+          .select()
+          .from(transactions)
+          .where(eq(transactions.userId, userId))
+          .orderBy(desc(transactions.date), desc(transactions.createdAt));
+        const needle = action.matchMerchant.trim().toLowerCase();
+        const match = userTxs.find(
+          (t) =>
+            t.merchant.toLowerCase().includes(needle) ||
+            needle.includes(t.merchant.toLowerCase()),
+        );
+        if (match) {
+          const patch: Partial<typeof transactions.$inferInsert> = {};
+          if (action.amount !== undefined) patch.amount = action.amount;
+          if (action.merchant !== undefined) patch.merchant = action.merchant.trim();
+          if (action.category !== undefined) patch.category = action.category.trim().toLowerCase();
+          if (action.date && /^\d{4}-\d{2}-\d{2}/.test(action.date)) {
+            patch.date = action.date.slice(0, 10);
+          }
+          if (action.transactionType !== undefined) patch.type = action.transactionType;
+          if (action.notes !== undefined) patch.notes = action.notes.trim() || null;
+          if (Object.keys(patch).length > 0) {
+            await db
+              .update(transactions)
+              .set(patch)
+              .where(eq(transactions.id, match.id));
+            executed.push({
+              type: 'update_transaction',
+              summary: `Updated "${match.merchant}"${action.amount !== undefined ? ` to $${action.amount.toFixed(2)}` : ''}`,
+            });
+          }
+        }
+      } else if (action.type === 'delete_transaction') {
+        const userTxs = await db
+          .select()
+          .from(transactions)
+          .where(eq(transactions.userId, userId))
+          .orderBy(desc(transactions.date), desc(transactions.createdAt));
+        const needle = action.matchMerchant.trim().toLowerCase();
+        const match = userTxs.find((t) => {
+          const merchantMatch =
+            t.merchant.toLowerCase().includes(needle) ||
+            needle.includes(t.merchant.toLowerCase());
+          const amountMatch =
+            action.amount === undefined || Math.abs(t.amount - action.amount) < 0.02;
+          return merchantMatch && amountMatch;
+        });
+        if (match) {
+          await db.delete(transactions).where(eq(transactions.id, match.id));
+          executed.push({
+            type: 'delete_transaction',
+            summary: `Deleted "${match.merchant}" ($${match.amount.toFixed(2)})`,
+          });
+        }
       } else if (action.type === 'set_budget') {
         const cleanCategory = action.category.trim().toLowerCase();
         const existing = await db
@@ -103,6 +158,24 @@ async function executeNemoActions(
           type: 'set_budget',
           summary: `Set ${cleanCategory} budget to $${action.monthlyLimit.toFixed(2)}/mo`,
         });
+      } else if (action.type === 'delete_budget') {
+        const cleanCategory = action.category.trim().toLowerCase();
+        const deleted = await db
+          .delete(budgets)
+          .where(
+            and(
+              eq(budgets.userId, userId),
+              eq(budgets.category, cleanCategory),
+              eq(budgets.month, currentMonth),
+            ),
+          )
+          .returning({ id: budgets.id });
+        if (deleted.length > 0) {
+          executed.push({
+            type: 'delete_budget',
+            summary: `Removed ${cleanCategory} budget`,
+          });
+        }
       } else if (action.type === 'create_goal') {
         await db.insert(savingsGoals).values({
           id: crypto.randomUUID(),
@@ -143,6 +216,58 @@ async function executeNemoActions(
           executed.push({
             type: 'contribute_goal',
             summary: `Added $${action.amount.toFixed(2)} to "${match.title}"`,
+          });
+        }
+      } else if (action.type === 'update_goal') {
+        const userGoals = await db
+          .select()
+          .from(savingsGoals)
+          .where(eq(savingsGoals.userId, userId));
+        const needle = action.matchTitle.trim().toLowerCase();
+        const match = userGoals.find(
+          (g) =>
+            g.title.toLowerCase().includes(needle) ||
+            needle.includes(g.title.toLowerCase()),
+        );
+        if (match) {
+          const patch: Partial<typeof savingsGoals.$inferInsert> = {};
+          if (action.title !== undefined) patch.title = action.title.trim();
+          if (action.targetAmount !== undefined) patch.targetAmount = action.targetAmount;
+          if (action.currentAmount !== undefined) patch.currentAmount = action.currentAmount;
+          if (action.monthlyContribution !== undefined) {
+            patch.monthlyContribution = action.monthlyContribution;
+          }
+          if (action.targetDate !== undefined) {
+            patch.targetDate = action.targetDate ? action.targetDate.slice(0, 10) : null;
+          }
+          if (Object.keys(patch).length > 0) {
+            patch.updatedAt = new Date();
+            await db
+              .update(savingsGoals)
+              .set(patch)
+              .where(eq(savingsGoals.id, match.id));
+            executed.push({
+              type: 'update_goal',
+              summary: `Updated goal "${match.title}"`,
+            });
+          }
+        }
+      } else if (action.type === 'delete_goal') {
+        const userGoals = await db
+          .select()
+          .from(savingsGoals)
+          .where(eq(savingsGoals.userId, userId));
+        const needle = action.matchTitle.trim().toLowerCase();
+        const match = userGoals.find(
+          (g) =>
+            g.title.toLowerCase().includes(needle) ||
+            needle.includes(g.title.toLowerCase()),
+        );
+        if (match) {
+          await db.delete(savingsGoals).where(eq(savingsGoals.id, match.id));
+          executed.push({
+            type: 'delete_goal',
+            summary: `Deleted goal "${match.title}"`,
           });
         }
       } else if (action.type === 'update_profile') {

@@ -918,7 +918,7 @@ export default function NemoScreen() {
               onTranscribingChange={setIsTranscribing}
               onError={(msg) => showToast(msg, 'error')}
               disabled={isSending}
-              size={44}
+              size={48}
             />
 
             <Pressable
@@ -1424,12 +1424,12 @@ const styles = StyleSheet.create({
   composerInputWrap: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    borderRadius: 23,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: '#E5DFD5',
     paddingHorizontal: 14,
     paddingVertical: Platform.OS === 'ios' ? 10 : 8,
-    minHeight: 46,
+    minHeight: 50,
     maxHeight: 112,
     justifyContent: 'center',
   },
@@ -1446,12 +1446,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 46,
+    height: 50,
   },
   sendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: '#00C9B7',
     alignItems: 'center',
     justifyContent: 'center',

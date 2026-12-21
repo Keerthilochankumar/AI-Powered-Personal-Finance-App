@@ -101,6 +101,9 @@ export default function DashboardScreen() {
   const queryClient = useQueryClient();
   const demoUser = useAppStore((s) => s.demoUser);
   const storeCurrency = useAppStore((s) => s.currency);
+  const isDemoMode = useAppStore((s) => s.isDemoMode);
+  const clerkTokenGetter = useAppStore((s) => s.clerkTokenGetter);
+  const authReady = isDemoMode || Boolean(clerkTokenGetter);
 
   const [txModalVisible, setTxModalVisible] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
@@ -116,6 +119,7 @@ export default function DashboardScreen() {
   const dashboardQuery = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => api.getDashboard(),
+    enabled: authReady,
     staleTime: 60_000,
     gcTime: 10 * 60_000,
     placeholderData: (prev) => prev,
@@ -200,7 +204,7 @@ export default function DashboardScreen() {
     }
   };
 
-  if (dashboardQuery.isLoading && !dashboard) {
+  if (!dashboard && (dashboardQuery.isLoading || !authReady)) {
     return (
       <SafeAreaView className="flex-1 bg-obsidian" edges={['top']}>
         <DashboardSkeleton />

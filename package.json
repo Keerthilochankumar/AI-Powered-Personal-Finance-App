@@ -13,8 +13,5 @@
     "build:shared": "npm run build -w @nemo/shared",
     "build:api": "npm run build -w @nemo/api",
     "test:api": "npm run test -w @nemo/api"
-  },
-  "overrides": {
-    "esbuild": "0.25.12"
   }
 }

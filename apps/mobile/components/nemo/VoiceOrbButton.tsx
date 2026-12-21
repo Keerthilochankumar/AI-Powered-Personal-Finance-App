@@ -19,11 +19,11 @@ import Animated, {
   cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withRepeat,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { Mic, Square } from 'lucide-react-native';
+import { Mic } from 'lucide-react-native';
 import { api } from '@/lib/api';
 
 export interface VoiceOrbButtonProps {
@@ -42,50 +42,26 @@ function formatDuration(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-function PulseRing({
-  size,
-  color,
-  delay,
-}: {
-  size: number;
-  color: string;
-  delay: number;
-}) {
-  const progress = useSharedValue(0);
+function RecordingDot() {
+  const opacity = useSharedValue(1);
 
   useEffect(() => {
-    progress.value = withDelay(
-      delay,
-      withRepeat(
-        withTiming(1, { duration: 1200, easing: Easing.out(Easing.quad) }),
-        -1,
-        false,
+    opacity.value = withRepeat(
+      withSequence(
+        withTiming(0.28, { duration: 550, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: 550, easing: Easing.inOut(Easing.quad) }),
       ),
+      -1,
+      false,
     );
-    return () => cancelAnimation(progress);
-  }, [delay, progress]);
+    return () => cancelAnimation(opacity);
+  }, [opacity]);
 
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: (1 - progress.value) * 0.65,
-    transform: [{ scale: 1 + progress.value * 0.6 }],
+  const animStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
   }));
 
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        {
-          position: 'absolute',
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          borderWidth: 2,
-          borderColor: color,
-        },
-        animatedStyle,
-      ]}
-    />
-  );
+  return <Animated.View style={[styles.recDot, animStyle]} />;
 }
 
 export function VoiceOrbButton({
@@ -257,7 +233,7 @@ export function VoiceOrbButton({
 
   const handlePress = useCallback(() => {
     if (disabled || isTranscribing) return;
-    if (isRecording) {
+    if (isRecordingRef.current || isRecording) {
       void stopAndTranscribe();
     } else {
       void startRecording();
@@ -268,61 +244,51 @@ export function VoiceOrbButton({
 
   return (
     <View style={styles.wrapper}>
-      <View style={[styles.orbContainer, { width: size, height: size }]}>
-        {isRecording ? (
-          <>
-            <PulseRing size={size} color="#FF829E" delay={0} />
-            <PulseRing size={size} color="#00C9B7" delay={420} />
-          </>
-        ) : null}
+      <Pressable
+        onPress={handlePress}
+        disabled={disabled || isTranscribing}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={
+          isTranscribing
+            ? 'Transcribing voice message'
+            : isRecording
+              ? 'Stop recording and transcribe'
+              : 'Start voice input'
+        }
+        style={({ pressed }) => [
+          styles.button,
+          {
+            height: size,
+            borderRadius: size / 2,
+            minWidth: isRecording ? 86 : size,
+            paddingHorizontal: isRecording ? 14 : 0,
+            backgroundColor: isRecording
+              ? '#FFF0F3'
+              : '#D9FAF2',
+            borderColor: isRecording
+              ? '#FF829E'
+              : '#00C9B7',
+            opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+          },
+          isRecording && styles.recordingShadow,
+        ]}
+      >
+        {isTranscribing ? (
+          <ActivityIndicator size="small" color="#00786C" />
+        ) : isRecording ? (
+          <View style={styles.recordingContent}>
+            <RecordingDot />
+            <Text style={styles.timerText}>
+              {formatDuration(elapsedSeconds)}
+            </Text>
+          </View>
+        ) : (
+          <Mic size={iconSize} color="#00786C" />
+        )}
+      </Pressable>
 
-        <Pressable
-          onPress={handlePress}
-          disabled={disabled || isTranscribing}
-          accessibilityRole="button"
-          accessibilityLabel={
-            isTranscribing
-              ? 'Transcribing voice message'
-              : isRecording
-                ? 'Stop recording and transcribe'
-                : 'Start voice input'
-          }
-          style={({ pressed }) => [
-            styles.button,
-            {
-              width: size,
-              height: size,
-              borderRadius: size / 2,
-              backgroundColor: isRecording
-                ? '#FF829E'
-                : isTranscribing
-                  ? '#F7F4EE'
-                  : 'rgba(0, 201, 183, 0.14)',
-              borderColor: isRecording
-                ? '#FF829E'
-                : isTranscribing
-                  ? '#00C9B7'
-                  : 'rgba(0, 201, 183, 0.42)',
-              opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
-            },
-          ]}
-        >
-          {isTranscribing ? (
-            <ActivityIndicator size="small" color="#00C9B7" />
-          ) : isRecording ? (
-            <Square size={iconSize * 0.78} color="#253238" fill="#253238" />
-          ) : (
-            <Mic size={iconSize} color="#00C9B7" />
-          )}
-        </Pressable>
-      </View>
-
-      {isRecording ? (
-        <View style={styles.timerPill}>
-          <View style={styles.recDot} />
-          <Text style={styles.timerText}>{formatDuration(elapsedSeconds)}</Text>
-        </View>
-      ) : showLabel && !inlineError ? (
+      {showLabel && !inlineError && !isRecording ? (
         <Text style={styles.caption}>
           {isTranscribing ? 'Transcribing...' : 'Tap to speak'}
         </Text>
@@ -342,39 +308,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  orbContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   button: {
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
   },
-  timerPill: {
-    position: 'absolute',
-    top: -28,
+  recordingShadow: {
+    shadowColor: '#FF829E',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.28,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  recordingContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 9999,
-    backgroundColor: '#F7F4EE',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 130, 158, 0.55)',
+    justifyContent: 'center',
+    gap: 7,
   },
   recDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#FF829E',
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#E11D48',
   },
   timerText: {
-    color: '#253238',
-    fontSize: 11,
-    fontFamily: 'Nunito_700Bold',
-    fontWeight: '700',
+    color: '#9F1239',
+    fontSize: 13,
+    fontFamily: 'Nunito_800ExtraBold',
+    fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
   caption: {

@@ -69,11 +69,13 @@ function CustomTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
             <Pressable
               key={route.key}
               onPress={onPress}
+              hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel="Ask Nemo AI Companion"
               style={styles.nemoSlot}
             >
               <View
+                pointerEvents="none"
                 style={[
                   styles.nemoOrbOuter,
                   isFocused && styles.nemoOrbOuterActive,
@@ -81,7 +83,7 @@ function CustomTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
               >
                 <NemoAvatar
                   mood={isFocused ? 'happy' : 'waving'}
-                  size={46}
+                  size={58}
                   enable3D={false}
                   interactive={false}
                 />
@@ -93,7 +95,7 @@ function CustomTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
                   {
                     color: isFocused ? '#00786C' : '#253238',
                     fontFamily: 'Nunito_800ExtraBold',
-                    marginTop: 2,
+                    marginTop: 3,
                   },
                 ]}
               >
@@ -220,15 +222,15 @@ const styles = StyleSheet.create({
   nemoSlot: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -28,
-    width: 82,
+    marginTop: -32,
+    width: 88,
   },
   nemoOrbOuter: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 70,
+    height: 70,
+    borderRadius: 35,
     backgroundColor: '#FFFFFF',
-    borderWidth: 2,
+    borderWidth: 2.5,
     borderColor: '#E5DFD5',
     alignItems: 'center',
     justifyContent: 'center',

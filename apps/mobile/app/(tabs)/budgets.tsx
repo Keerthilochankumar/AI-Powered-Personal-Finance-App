@@ -73,6 +73,7 @@ export default function BudgetsScreen() {
 
   // Goal Modal state
   const [goalModalVisible, setGoalModalVisible] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
   const [goalTitle, setGoalTitle] = useState('');
   const [goalTarget, setGoalTarget] = useState('');
   const [goalCurrent, setGoalCurrent] = useState('0');
@@ -188,6 +189,16 @@ export default function BudgetsScreen() {
       if (!Number.isFinite(target) || target <= 0) {
         throw new Error('Please enter a valid target amount.');
       }
+      if (editingGoal) {
+        return api.updateGoal(editingGoal.id, {
+          title: goalTitle.trim(),
+          targetAmount: target,
+          currentAmount: Math.max(0, current),
+          targetDate: goalTargetDate.trim() || null,
+          icon: goalIcon,
+          color: goalColor,
+        });
+      }
       return api.createGoal({
         title: goalTitle.trim(),
         targetAmount: target,
@@ -201,19 +212,21 @@ export default function BudgetsScreen() {
       });
     },
     onSuccess: () => {
+      const wasEditing = Boolean(editingGoal);
       invalidateAll();
       setGoalModalVisible(false);
+      setEditingGoal(null);
       setGoalTitle('');
       setGoalTarget('');
       setGoalCurrent('0');
       setGoalTargetDate('');
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      showToast('Savings goal launched! You got this!');
+      showToast(wasEditing ? 'Savings goal updated!' : 'Savings goal launched! You got this!');
     },
     onError: (err) => {
       Alert.alert(
         'Check Goal',
-        err instanceof Error ? err.message : 'Unable to create goal.',
+        err instanceof Error ? err.message : 'Unable to save goal.',
       );
     },
   });
@@ -288,6 +301,30 @@ export default function BudgetsScreen() {
     setBudgetBucket('needs');
     setBudgetSource('estimated');
     setBudgetModalVisible(true);
+  };
+
+  const openEditGoal = (goal: SavingsGoal) => {
+    void Haptics.selectionAsync();
+    setEditingGoal(goal);
+    setGoalTitle(goal.title);
+    setGoalTarget(String(goal.targetAmount));
+    setGoalCurrent(String(goal.currentAmount));
+    setGoalTargetDate(goal.targetDate ? goal.targetDate.slice(0, 10) : '');
+    setGoalColor(goal.color || '#00C9B7');
+    setGoalIcon(goal.icon || 'Target');
+    setGoalModalVisible(true);
+  };
+
+  const openNewGoal = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setEditingGoal(null);
+    setGoalTitle('');
+    setGoalTarget('');
+    setGoalCurrent('0');
+    setGoalTargetDate('');
+    setGoalColor('#00C9B7');
+    setGoalIcon('Target');
+    setGoalModalVisible(true);
   };
 
   const isRefreshing =
@@ -547,10 +584,7 @@ export default function BudgetsScreen() {
           <View className="flex-row items-center justify-between">
             <Text className="text-ink font-bold text-[18px] font-nunitoBold">Savings Goals</Text>
             <Pressable
-              onPress={() => {
-                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setGoalModalVisible(true);
-              }}
+              onPress={openNewGoal}
               className="flex-row items-center gap-1 rounded-full px-3.5 py-2 border"
               style={{
                 backgroundColor: 'rgba(0, 201, 183,0.14)',
@@ -571,7 +605,7 @@ export default function BudgetsScreen() {
               title="Start your first savings goal"
               description="Track Emergency Fund, travel plans, or a big purchase with 1-tap contributions."
               actionLabel="New Goal"
-              onAction={() => setGoalModalVisible(true)}
+              onAction={openNewGoal}
             />
           ) : (
             <View className="gap-3">
@@ -591,7 +625,11 @@ export default function BudgetsScreen() {
                     className="bg-card border border-border rounded-[20px] p-4 gap-3"
                   >
                     <View className="flex-row items-center justify-between gap-2">
-                      <View className="flex-row items-center gap-2.5 flex-1">
+                      <Pressable
+                        onPress={() => openEditGoal(goal)}
+                        className="flex-row items-center gap-2.5 flex-1 active:opacity-80"
+                        accessibilityLabel={`Edit ${goal.title}`}
+                      >
                         <View
                           className="w-11 h-11 rounded-2xl items-center justify-center"
                           style={{ backgroundColor: `${goal.color}22` }}
@@ -627,7 +665,7 @@ export default function BudgetsScreen() {
                             </Text>
                           )}
                         </View>
-                      </View>
+                      </Pressable>
                       <Pressable
                         onPress={() =>
                           Alert.alert(
@@ -907,12 +945,15 @@ export default function BudgetsScreen() {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* New Goal Modal */}
+      {/* New / Edit Goal Modal */}
       <Modal
         visible={goalModalVisible}
         transparent
         animationType="slide"
-        onRequestClose={() => setGoalModalVisible(false)}
+        onRequestClose={() => {
+          setGoalModalVisible(false);
+          setEditingGoal(null);
+        }}
       >
         <KeyboardAvoidingView
           className="flex-1 justify-end bg-black/70"
@@ -920,14 +961,22 @@ export default function BudgetsScreen() {
         >
           <Pressable
             className="flex-1"
-            onPress={() => setGoalModalVisible(false)}
+            onPress={() => {
+              setGoalModalVisible(false);
+              setEditingGoal(null);
+            }}
           />
           <View className="bg-card border-t border-border rounded-t-[28px] px-5 pt-3 pb-7 max-h-[88%]">
             <View className="w-10 h-1 bg-border rounded-full self-center mb-3" />
             <View className="flex-row items-center justify-between mb-3">
-              <Text className="text-ink text-xl font-bold font-nunitoBold">New Savings Goal</Text>
+              <Text className="text-ink text-xl font-bold font-nunitoBold">
+                {editingGoal ? 'Edit Savings Goal' : 'New Savings Goal'}
+              </Text>
               <Pressable
-                onPress={() => setGoalModalVisible(false)}
+                onPress={() => {
+                  setGoalModalVisible(false);
+                  setEditingGoal(null);
+                }}
                 className="w-10 h-10 rounded-full bg-elevated border border-border items-center justify-center"
               >
                 <X size={18} color="#64748B" />
@@ -968,7 +1017,7 @@ export default function BudgetsScreen() {
                 </View>
                 <View className="flex-1 gap-1.5">
                   <Text className="text-muted text-xs font-semibold uppercase tracking-wider font-sans">
-                    Starting ($)
+                    Starting ($) / Saved ($)
                   </Text>
                   <TextInput
                     value={goalCurrent}
@@ -1054,7 +1103,7 @@ export default function BudgetsScreen() {
                   <ActivityIndicator color="#253238" />
                 ) : (
                   <Text className="text-ink font-extrabold text-[15px] font-nunitoExtra">
-                    Create Goal
+                    {editingGoal ? 'Save Changes' : 'Create Goal'}
                   </Text>
                 )}
               </Pressable>

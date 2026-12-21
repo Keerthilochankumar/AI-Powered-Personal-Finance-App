@@ -53,9 +53,17 @@ function ClerkTokenBridge() {
       if (useAppStore.getState().isDemoMode) {
         setDemoMode(false);
       }
-      if (prevUserIdRef.current !== userId) {
+      if (prevUserIdRef.current !== null && prevUserIdRef.current !== userId) {
+        // Switching from User A -> User B: wipe previous user's cache and refetch
         prevUserIdRef.current = userId;
-        void qc.cancelQueries().then(() => qc.clear());
+        void qc.cancelQueries().then(() => {
+          qc.clear();
+          void qc.invalidateQueries();
+        });
+      } else if (prevUserIdRef.current === null) {
+        // Initial session hydration: keep mounted queries alive and ensure they fetch with the live token
+        prevUserIdRef.current = userId;
+        void qc.invalidateQueries();
       }
     } else {
       setClerkTokenGetter(null);

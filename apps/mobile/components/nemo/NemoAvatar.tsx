@@ -162,10 +162,12 @@ function NemoMiniSVG({
   mood,
   theme,
   size,
+  interactive = true,
 }: {
   mood: NemoMood;
   theme: MascotTheme;
   size: number;
+  interactive?: boolean;
 }) {
   const pal = SVG_THEMES[theme];
   const eyeScaleY = useSharedValue(1);
@@ -246,18 +248,12 @@ function NemoMiniSVG({
   const bodyPath =
     'M 60 25 C 40 25 26 40 24.5 60 C 23 79 34 94 60 94 C 86 94 97 79 95.5 60 C 94 40 80 25 60 25 Z';
 
-  return (
-    <Pressable
-      onPress={() => {
-        bounce.value = withSequence(
-          withSpring(1.12, { damping: 6 }),
-          withSpring(1, { damping: 9 }),
-        );
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      }}
+  const svgContent = (
+    <Animated.View
+      pointerEvents={interactive ? 'auto' : 'none'}
+      style={[{ width: size, height: size }, animStyle]}
     >
-      <Animated.View style={[{ width: size, height: size }, animStyle]}>
-        <Svg width={size} height={size} viewBox="0 0 120 120">
+      <Svg width={size} height={size} viewBox="0 0 120 120">
           <Defs>
             <RadialGradient id={gradId} cx="38%" cy="26%" r="76%">
               <Stop offset="0%" stopColor={pal.hi} />
@@ -346,6 +342,23 @@ function NemoMiniSVG({
           />
         </Svg>
       </Animated.View>
+  );
+
+  if (!interactive) {
+    return svgContent;
+  }
+
+  return (
+    <Pressable
+      onPress={() => {
+        bounce.value = withSequence(
+          withSpring(1.12, { damping: 6 }),
+          withSpring(1, { damping: 9 }),
+        );
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }}
+    >
+      {svgContent}
     </Pressable>
   );
 }
@@ -413,7 +426,12 @@ export function NemoAvatar({
               interactive={interactive}
             />
           ) : (
-            <NemoMiniSVG mood={mood} theme={activeTheme} size={size} />
+            <NemoMiniSVG
+              mood={mood}
+              theme={activeTheme}
+              size={size}
+              interactive={interactive}
+            />
           )}
         </View>
       </View>

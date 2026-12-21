@@ -8,7 +8,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "eas-build-post-install": "node ./scripts/eas-post-install.mjs"
   },
   "dependencies": {
     "@clerk/clerk-expo": "^2.20.0",
@@ -24,6 +25,7 @@
     "expo-blur": "~58.0.7",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
+    "expo-dev-client": "~58.0.23",
     "expo-document-picker": "~58.0.5",
     "expo-font": "~58.0.12",
     "expo-gl": "~58.0.4",
